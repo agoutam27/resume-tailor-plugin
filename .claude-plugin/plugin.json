@@ -1,0 +1,20 @@
+{
+  "name": "resume-tailor",
+  "version": "0.1.0",
+  "description": "Build a master resume profile, score it against a job, and export a tailored PDF",
+  "author": {
+    "name": "agoutam27"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "plugin",
+    "resume",
+    "job-search",
+    "pdf"
+  ],
+  "skills": [
+    "./skills/resume-tailor/"
+  ],
+  "commands": "./commands/"
+}
