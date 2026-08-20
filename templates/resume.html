@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page {
+            size: letter;
+            margin: 0.75in;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-size: 10pt;
+            line-height: 1.42;
+            color: #1a1a1a;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 0.9em;
+            border-bottom: 2px solid #1f2d3d;
+            padding-bottom: 0.45em;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 19pt;
+            letter-spacing: 0.02em;
+            color: #1f2d3d;
+        }
+        .header .contact {
+            margin-top: 0.35em;
+            font-size: 9pt;
+            color: #444;
+        }
+        .section {
+            margin-bottom: 0.85em;
+        }
+        .section-title {
+            font-weight: bold;
+            font-size: 10.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid #1f2d3d;
+            margin-bottom: 0.45em;
+            color: #1f2d3d;
+            padding-bottom: 0.1em;
+        }
+
+        /* Summary / plain content sections */
+        .section-content {
+            white-space: pre-line;
+            margin: 0.2em 0;
+        }
+
+        /* Experience */
+        .job {
+            margin-bottom: 0.65em;
+        }
+        .job-header {
+            display: table;
+            width: 100%;
+        }
+        .job-header-left {
+            display: table-cell;
+            text-align: left;
+        }
+        .job-header-right {
+            display: table-cell;
+            text-align: right;
+            white-space: nowrap;
+            font-size: 9pt;
+            color: #555;
+            vertical-align: baseline;
+        }
+        .job-title {
+            font-weight: bold;
+            color: #1a1a1a;
+        }
+        .company {
+            font-style: italic;
+            color: #444;
+        }
+        ul {
+            margin: 0.25em 0 0.1em 0;
+            padding-left: 1.4em;
+        }
+        li {
+            margin-bottom: 0.18em;
+        }
+
+        /* Skills — borderless 3-column table */
+        .skills-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.2em 0;
+        }
+        .skills-table td {
+            padding: 2pt 4pt;
+            font-size: 10pt;
+            vertical-align: top;
+        }
+
+        /* Education / Certifications / other plain item lists */
+        .item-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .item-list li {
+            margin-bottom: 0.3em;
+            padding-left: 0.9em;
+            position: relative;
+        }
+        .item-list li:before {
+            content: "\2013";
+            position: absolute;
+            left: 0;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{ name }}</h1>
+        <div class="contact">
+            {% if email %}{{ email }}{% endif %}
+            {% if phone %} | {{ phone }}{% endif %}
+            {% if linkedin %} | {{ linkedin }}{% endif %}
+        </div>
+    </div>
+
+    {% for section in sections %}
+    <div class="section">
+        <div class="section-title">{{ section.get('title') }}</div>
+
+        {% if section.get('items') %}
+            {% if section.get('title')|lower == 'skills' %}
+            <table class="skills-table">
+                {% for skill in section.get('items') %}
+                    {% if loop.index0 % 3 == 0 %}<tr>{% endif %}
+                    <td>• {{ skill }}</td>
+                    {% if loop.index0 % 3 == 2 or loop.last %}</tr>{% endif %}
+                {% endfor %}
+            </table>
+            {% else %}
+            <ul class="item-list">
+                {% for item in section.get('items') %}
+                <li>{{ item }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        {% elif section.get('jobs') %}
+        {% for job in section.get('jobs') %}
+        <div class="job">
+            <div class="job-header">
+                <div class="job-header-left">
+                    <span class="job-title">{{ job.get('title') }}</span>
+                    <span class="company"> — {{ job.get('company') }}</span>
+                </div>
+                <div class="job-header-right">{{ job.get('dates') }}</div>
+            </div>
+            {% if job.get('bullets') %}
+            <ul>
+                {% for bullet in job.get('bullets') %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% elif section.get('content') %}
+        <p class="section-content">{{ section.get('content') }}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</body>
+</html>
