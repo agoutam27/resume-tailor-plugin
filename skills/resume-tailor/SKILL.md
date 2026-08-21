@@ -83,8 +83,8 @@ sections: [
   {title: "Summary",    content: "..."},
   {title: "Skills",     items: ["Python", "..."]},
   {title: "Experience", jobs: [{title, company, dates, bullets: [str]}]},
-  {title: "Education",  items: ["B.Tech in CS - NIT Jamshedpur (2013 - 2017)"]},
-  {title: "Projects",   projects: [{name, dates, bullets: [str]}]}
+  {title: "Projects",   projects: [{name, dates, bullets: [str]}]},
+  {title: "Education",  items: ["B.Tech in CS - NIT Jamshedpur (2013 - 2017)"]}
 ]
 ```
 
@@ -195,13 +195,13 @@ names.
 
 Format `dates` as `"Nov 2024 - Present"` from the job's `fromDate`/`toDate`.
 
-**Education** — reformat each entry as a clean single line, e.g.
-`"B.Tech in Computer Science - NIT Jamshedpur (2013 - 2017)"`. No re-ranking, no additions.
-
 **Projects** — only include this section if `profile.projects` is non-empty. Return one
 entry for every profile project, in the same order; don't omit or invent one. Format
 `dates` the same way as Experience (`"Jan 2020 - Present"`, or blank if both dates are
 null). Select and rephrase bullets under the same no-fabrication rules as Experience.
+
+**Education** — reformat each entry as a clean single line, e.g.
+`"B.Tech in Computer Science - NIT Jamshedpur (2013 - 2017)"`. No re-ranking, no additions.
 
 After validating, render:
 
