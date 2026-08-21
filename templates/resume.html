@@ -166,6 +166,24 @@
             {% endif %}
         </div>
         {% endfor %}
+        {% elif section.get('projects') %}
+        {% for project in section.get('projects') %}
+        <div class="job">
+            <div class="job-header">
+                <div class="job-header-left">
+                    <span class="job-title">{{ project.get('name') }}</span>
+                </div>
+                <div class="job-header-right">{{ project.get('dates') }}</div>
+            </div>
+            {% if project.get('bullets') %}
+            <ul>
+                {% for bullet in project.get('bullets') %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
         {% elif section.get('content') %}
         <p class="section-content">{{ section.get('content') }}</p>
         {% endif %}

@@ -1,6 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from schema import MasterResume, MatchResult, TailoredResume
+from schema import MasterResume, MatchResult, TailoredResume, TailoredSection
 
 
 def test_master_resume_minimal():
@@ -59,6 +59,33 @@ def test_job_rejects_bad_date():
 def test_job_blank_date_becomes_present():
     resume = MasterResume(name="Ada", workExp=[{"companyName": "Co", "toDate": "present"}])
     assert resume.workExp[0].toDate == "Present"
+
+
+def test_master_resume_with_projects():
+    resume = MasterResume(
+        name="Ada",
+        projects=[
+            {
+                "name": "Difference Engine Simulator",
+                "fromDate": "Jan 2020",
+                "toDate": "Present",
+                "skillsUsed": ["Python"],
+                "bulletPoints": ["Built a simulator for the Analytical Engine."],
+            }
+        ],
+    )
+    assert resume.projects[0].name == "Difference Engine Simulator"
+    assert resume.projects[0].toDate == "Present"
+
+
+def test_project_requires_name():
+    with pytest.raises(ValidationError):
+        MasterResume(name="Ada", projects=[{"name": "   "}])
+
+
+def test_project_rejects_bad_date():
+    with pytest.raises(ValidationError):
+        MasterResume(name="Ada", projects=[{"name": "P", "fromDate": "11/2024"}])
 
 
 def test_match_result_valid():
@@ -127,3 +154,17 @@ def test_tailored_resume_valid():
 def test_tailored_resume_rejects_empty_name():
     with pytest.raises(ValidationError):
         TailoredResume(name="  ")
+
+
+def test_tailored_section_with_projects():
+    section = TailoredSection(
+        title="Projects",
+        projects=[
+            {
+                "name": "Difference Engine Simulator",
+                "dates": "Jan 2020 - Present",
+                "bullets": ["Built a simulator."],
+            }
+        ],
+    )
+    assert section.projects[0].name == "Difference Engine Simulator"
