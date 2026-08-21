@@ -26,6 +26,17 @@ DATE_RE = re.compile(
 )
 
 
+def _validate_date(v):
+    if v is None:
+        return v
+    v = v.strip()
+    if not v or v.lower() == "present":
+        return "Present"
+    if not DATE_RE.match(v):
+        raise ValueError(f"Invalid date format: '{v}'. Expected 'MMM YYYY' or 'YYYY' or 'Present'.")
+    return v
+
+
 class Education(BaseModel):
     title: str
     institution: str
@@ -46,16 +57,27 @@ class Job(BaseModel):
     @field_validator("fromDate", "toDate")
     @classmethod
     def validate_date(cls, v):
-        if v is None:
-            return v
-        v = v.strip()
-        if not v or v.lower() == "present":
-            return "Present"
-        if not DATE_RE.match(v):
-            raise ValueError(
-                f"Invalid date format: '{v}'. Expected 'MMM YYYY' or 'YYYY' or 'Present'."
-            )
-        return v
+        return _validate_date(v)
+
+
+class Project(BaseModel):
+    name: str
+    fromDate: str | None = None
+    toDate: str | None = None
+    skillsUsed: list[str] = Field(default_factory=list)
+    bulletPoints: list[str] = Field(default_factory=list)
+
+    @field_validator("fromDate", "toDate")
+    @classmethod
+    def validate_date(cls, v):
+        return _validate_date(v)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v):
+        if not v or not v.strip():
+            raise ValueError("Project name is required and cannot be empty.")
+        return v.strip()
 
 
 class MasterResume(BaseModel):
@@ -69,6 +91,7 @@ class MasterResume(BaseModel):
     languages: list[str] = Field(default_factory=list)
     address: str | None = None
     workExp: list[Job] = Field(default_factory=list)
+    projects: list[Project] = Field(default_factory=list)
 
     @field_validator("email")
     @classmethod
@@ -150,11 +173,18 @@ class TailoredJob(BaseModel):
     bullets: list[str] = Field(default_factory=list)
 
 
+class TailoredProject(BaseModel):
+    name: str = ""
+    dates: str = ""
+    bullets: list[str] = Field(default_factory=list)
+
+
 class TailoredSection(BaseModel):
     title: str
     content: str | None = None
     items: list[str] | None = None
     jobs: list[TailoredJob] | None = None
+    projects: list[TailoredProject] | None = None
 
 
 class TailoredResume(BaseModel):

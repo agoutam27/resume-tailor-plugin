@@ -38,3 +38,31 @@ def test_normalize_handles_jobs_under_content():
 def test_normalize_drops_empty_sections():
     normalized = normalize_resume({"name": "Ada", "sections": [{"title": "Skills", "items": []}]})
     assert normalized["sections"] == []
+
+
+def test_normalize_includes_nonempty_projects():
+    data = {
+        "name": "Ada",
+        "sections": [
+            {
+                "title": "Projects",
+                "projects": [
+                    {
+                        "name": "Difference Engine Simulator",
+                        "dates": "Jan 2020 - Present",
+                        "bullets": ["Built a simulator for the Analytical Engine."],
+                    }
+                ],
+            }
+        ],
+    }
+    normalized = normalize_resume(data)
+    assert normalized["sections"][0]["title"] == "Projects"
+    assert normalized["sections"][0]["projects"][0]["name"] == "Difference Engine Simulator"
+
+
+def test_normalize_drops_empty_projects_section():
+    normalized = normalize_resume(
+        {"name": "Ada", "sections": [{"title": "Projects", "projects": []}]}
+    )
+    assert normalized["sections"] == []

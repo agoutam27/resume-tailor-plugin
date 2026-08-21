@@ -32,6 +32,10 @@ def normalize_resume(data: dict) -> dict:
             items = _extract_education_items(raw)
             if items:
                 sections.append({"title": "Education", "items": items})
+        elif kind == "projects":
+            projects = _extract_projects(raw)
+            if projects:
+                sections.append({"title": "Projects", "projects": projects})
         else:
             content = raw.get("content")
             items = raw.get("items")
@@ -77,6 +81,30 @@ def _extract_jobs(raw: dict) -> list[dict]:
             }
         )
     return jobs
+
+
+def _extract_projects(raw: dict) -> list[dict]:
+    candidates = raw.get("projects")
+    if not isinstance(candidates, list):
+        for key in ("content", "items"):
+            value = raw.get(key)
+            if isinstance(value, list) and value and isinstance(value[0], dict):
+                candidates = value
+                break
+    if not isinstance(candidates, list):
+        return []
+    projects = []
+    for project in candidates:
+        if not isinstance(project, dict):
+            continue
+        projects.append(
+            {
+                "name": str(project.get("name") or project.get("title") or ""),
+                "dates": str(project.get("dates") or ""),
+                "bullets": [str(b) for b in (project.get("bullets") or []) if b],
+            }
+        )
+    return projects
 
 
 def _extract_skills(raw: dict) -> list[str]:

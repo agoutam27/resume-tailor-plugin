@@ -50,7 +50,15 @@ languages: [str]
 address: str | null
 workExp: [{companyName (required), title, fromDate, toDate, skillsUsed: [str],
            projects: [str], bulletPoints: [str]}]
+projects: [{name (required), fromDate: str|null, toDate: str|null,
+            skillsUsed: [str], bulletPoints: [str]}]
 ```
+
+`projects` is separate from `workExp[].projects` (which is just a list of project
+names mentioned within a job). Top-level `projects` holds full entries for
+mention-worthy work outside day-to-day job duties (e.g. an internal tool, an
+open-source contribution, a hackathon build) — same shape as a job minus
+`companyName`/`title`.
 
 Dates in `workExp` must be `"MMM YYYY"` (e.g. `"Nov 2024"`), a bare `"YYYY"`, or
 `"Present"`. Anything else fails validation.
@@ -75,11 +83,14 @@ sections: [
   {title: "Summary",    content: "..."},
   {title: "Skills",     items: ["Python", "..."]},
   {title: "Experience", jobs: [{title, company, dates, bullets: [str]}]},
-  {title: "Education",  items: ["B.Tech in CS - NIT Jamshedpur (2013 - 2017)"]}
+  {title: "Education",  items: ["B.Tech in CS - NIT Jamshedpur (2013 - 2017)"]},
+  {title: "Projects",   projects: [{name, dates, bullets: [str]}]}
 ]
 ```
 
-Section order in the list is the order they appear in the PDF.
+Section order in the list is the order they appear in the PDF. Omit the "Projects"
+section entirely if `data/profile.json`'s top-level `projects` list is empty — don't
+write an empty or placeholder section.
 
 ## Profile extraction rules
 
@@ -186,6 +197,11 @@ Format `dates` as `"Nov 2024 - Present"` from the job's `fromDate`/`toDate`.
 
 **Education** — reformat each entry as a clean single line, e.g.
 `"B.Tech in Computer Science - NIT Jamshedpur (2013 - 2017)"`. No re-ranking, no additions.
+
+**Projects** — only include this section if `profile.projects` is non-empty. Return one
+entry for every profile project, in the same order; don't omit or invent one. Format
+`dates` the same way as Experience (`"Jan 2020 - Present"`, or blank if both dates are
+null). Select and rephrase bullets under the same no-fabrication rules as Experience.
 
 After validating, render:
 
