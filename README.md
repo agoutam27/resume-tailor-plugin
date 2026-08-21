@@ -28,17 +28,26 @@ text from PDFs, validating JSON against a schema, and rendering HTML to PDF.
 
 All personal data lives under `data/`, which is gitignored.
 
-## Install as a local plugin
+## Install
 
-Add this directory as a local plugin marketplace in Claude Code:
+This repo is a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) containing
+a single plugin, `resume-tailor`. From any Claude Code session:
 
 ```
-/plugin marketplace add /Users/agoutam/Workspace/Projects/resume-tailor-plugin
-/plugin install resume-tailor
+/plugin marketplace add agoutam27/resume-tailor-plugin
+/plugin install resume-tailor@resume-tailor-plugin
+/reload-plugins
 ```
 
-Then run the commands from any session. The plugin's scripts run from this repo, so keep
-the virtualenv below in place.
+Then run the commands from any session. Confirm it loaded with `/plugin list`. The plugin's
+scripts run from wherever Claude Code checks out the marketplace repo locally, so keep the
+virtualenv below in place there.
+
+To update to the latest version later:
+
+```
+/plugin marketplace update resume-tailor-plugin
+```
 
 ## Python setup
 

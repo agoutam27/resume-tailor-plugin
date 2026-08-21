@@ -1,0 +1,13 @@
+{
+  "name": "resume-tailor-plugin",
+  "owner": {
+    "name": "agoutam27"
+  },
+  "plugins": [
+    {
+      "name": "resume-tailor",
+      "source": "./",
+      "description": "Build a master resume profile, score it against a job, and export a tailored PDF"
+    }
+  ]
+}
