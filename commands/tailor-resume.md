@@ -22,8 +22,8 @@ $ARGUMENTS
    command to run first.
 3. Tailor Summary, Skills, Experience, and Education into the `TailoredResume` shape.
 4. Write `data/resumes/<slug>.json`, then run
-   `python scripts/validate.py tailored data/resumes/<slug>.json`. Fix and re-validate
+   `.venv/bin/python scripts/validate.py tailored data/resumes/<slug>.json`. Fix and re-validate
    until it passes.
 5. Render:
-   `python scripts/render_pdf.py --data data/resumes/<slug>.json --out data/resumes/<slug>.pdf`
+   `.venv/bin/python scripts/render_pdf.py --data data/resumes/<slug>.json --out data/resumes/<slug>.pdf`
 6. Report the PDF path and flag the match's missing skills as gaps worth reviewing.

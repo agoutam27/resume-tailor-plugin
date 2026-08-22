@@ -25,11 +25,18 @@ All user data lives under `data/` in the plugin repo (gitignored — it is real 
 
 ## Scripts
 
+Invoke scripts through the plugin's own virtualenv interpreter — `.venv/bin/python` below
+(`.venv\Scripts\python.exe` on Windows) — not a bare `python`/`python3`. The schema requires
+Python 3.11+; a system interpreter that doesn't meet that fails fast with a clear message
+instead of installing anything, so fall back to the venv rather than trying other
+interpreters on the machine.
+
 | Command | Purpose |
 | --- | --- |
-| `python scripts/parse_document.py <path>` | Print raw text from a PDF or `.txt` file |
-| `python scripts/validate.py profile\|match\|tailored <path>` | Validate a JSON file; exits non-zero with field-level errors |
-| `python scripts/render_pdf.py --data <json> --out <pdf>` | Render tailored JSON to PDF |
+| `.venv/bin/python scripts/parse_document.py <path>` | Print raw text from a PDF or `.txt` file |
+| `.venv/bin/python scripts/fetch_job.py <url>` | Print visible text from a job posting URL (static fetch, falls back to a headless-browser render for JS-rendered pages) |
+| `.venv/bin/python scripts/validate.py profile\|match\|tailored <path>` | Validate a JSON file; exits non-zero with field-level errors |
+| `.venv/bin/python scripts/render_pdf.py --data <json> --out <pdf>` | Render tailored JSON to PDF |
 
 Always run `validate.py` after writing any JSON file. If it fails, fix the JSON and
 re-validate — never leave an invalid file on disk.
@@ -120,15 +127,30 @@ When turning raw resume text into `MasterResume` JSON:
 
 Dispatch on the argument shape:
 
-- **A `linkedin.com` URL** — fetch it with the `WebFetch` tool. No scraper, no browser.
-  If the fetch returns a login wall or empty content, tell the user and ask them to paste
-  the job text instead.
-- **An existing file path** (`.pdf` or `.txt`) — `python scripts/parse_document.py <path>`.
+- **An existing file path** (`.pdf` or `.txt`) — `.venv/bin/python scripts/parse_document.py <path>`.
+- **A URL** (any job board — LinkedIn, Naukri, Indeed, a company careers page, etc.) — try
+  each step in order, stopping at the first that yields real job text:
+  1. `WebFetch` on the URL. Works for most static or server-rendered pages.
+  2. If that comes back with a login wall, an error, or content that's clearly not the
+     posting (nav/boilerplate only, no responsibilities/requirements text), run
+     `.venv/bin/python scripts/fetch_job.py <url>`. It retries with a plain HTTP fetch and,
+     if the page is too thin (a sign of a client-rendered single-page app whose content
+     only appears after JavaScript runs — common on job boards), falls back to rendering it
+     with a real headless browser.
+  3. If `fetch_job.py` also fails (e.g. it hits a CAPTCHA or hard block, reported in its
+     error output), stop there — tell the user what happened and ask them to paste the job
+     text instead. Do not try to work around a CAPTCHA or probe a site's internal/private
+     APIs directly; that's bot-detection evasion, not a legitimate fallback.
 - **Anything else** — treat the argument as pasted job description text.
 
 Extract `job_title`, `job_company`, `job_location`, and `job_description` (the full
 requirements/responsibilities text, not a summary). Set `job_url` when the source was a URL.
 If title or company cannot be determined, ask the user rather than guessing.
+
+**Agency-posted listings**: some postings are placed by a staffing/recruiting agency on
+behalf of an undisclosed employer (the ad names the agency, not the company). Set
+`job_company` to `"<Agency name> (client undisclosed)"` rather than guessing the real
+employer or using the agency name alone.
 
 ## Matching rules
 
@@ -206,7 +228,7 @@ null). Select and rephrase bullets under the same no-fabrication rules as Experi
 After validating, render:
 
 ```
-python scripts/render_pdf.py --data data/resumes/<slug>.json --out data/resumes/<slug>.pdf
+.venv/bin/python scripts/render_pdf.py --data data/resumes/<slug>.json --out data/resumes/<slug>.pdf
 ```
 
 Report the PDF path, and call out anything the user should review — notably skills the

@@ -1,6 +1,14 @@
 """Pydantic models for the profile, match result, and tailored resume JSON files."""
 
 import re
+import sys
+
+if sys.version_info < (3, 11):  # noqa: UP036 — guards against running under an unsupported interpreter
+    raise SystemExit(
+        f"resume-tailor requires Python 3.11+, found {sys.version.split()[0]}.\n"
+        "Run scripts through the project's virtualenv, e.g. .venv/bin/python "
+        "(.venv\\Scripts\\python.exe on Windows) — see README.md > Python setup."
+    )
 
 from pydantic import BaseModel, Field, field_validator
 
