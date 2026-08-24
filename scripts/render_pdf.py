@@ -12,7 +12,7 @@ from jinja2 import Environment, FileSystemLoader
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from _browser import resolve_or_install_chromium_executable
+from _browser import resolve_chromium_executable
 from _paths import TEMPLATES_DIR, resolve_user_path
 from normalize import normalize_resume
 
@@ -27,7 +27,7 @@ def generate_resume_pdf(resume_data: dict, output_path: str | Path) -> Path:
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    executable = resolve_or_install_chromium_executable()
+    executable = resolve_chromium_executable()
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=executable)
         try:

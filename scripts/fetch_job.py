@@ -26,7 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from _browser import resolve_or_install_chromium_executable
+from _browser import resolve_chromium_executable
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -68,7 +68,7 @@ def fetch_rendered(url: str) -> str:
             'pip install -e "." && playwright install chromium'
         ) from e
 
-    executable = resolve_or_install_chromium_executable()
+    executable = resolve_chromium_executable()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=executable)

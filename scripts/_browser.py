@@ -2,8 +2,6 @@
 render_pdf.py.
 """
 
-import subprocess
-import sys
 from pathlib import Path
 
 # Browser cache locations Playwright uses per OS, checked when the currently
@@ -21,10 +19,15 @@ _CHROMIUM_EXE_NAMES = [
     "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
     "chrome-linux/chrome",
     "chrome-win/chrome.exe",
+    "chrome-mac/headless_shell",
+    "chrome-headless-shell-mac-x64/chrome-headless-shell",
+    "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+    "chrome-linux/headless_shell",
 ]
 
 
-def resolve_chromium_executable() -> str | None:
+def resolve_chromium_executable() -> str:
+    """Return a usable Chromium executable path, or raise if none can be found."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
@@ -35,20 +38,13 @@ def resolve_chromium_executable() -> str | None:
     for cache_dir in _BROWSER_CACHE_DIRS:
         if not cache_dir.exists():
             continue
-        for revision_dir in sorted(cache_dir.glob("chromium-*"), reverse=True):
+        # `chromium*` also matches `chromium_headless_shell-*` revision dirs.
+        for revision_dir in sorted(cache_dir.glob("chromium*"), reverse=True):
             for exe_name in _CHROMIUM_EXE_NAMES:
                 candidate = revision_dir / exe_name
                 if candidate.exists():
                     return str(candidate)
-    return None
-
-
-def resolve_or_install_chromium_executable() -> str:
-    """Resolve the Chromium executable, installing it via `playwright install` if missing."""
-    executable = resolve_chromium_executable()
-    if executable is None:
-        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
-        executable = resolve_chromium_executable()
-    if executable is None:
-        raise RuntimeError("No Playwright Chromium build found. Run: playwright install chromium")
-    return executable
+    raise RuntimeError(
+        "Chromium not found — run `.venv/bin/python -m playwright install chromium` "
+        "(asks before downloading)"
+    )
