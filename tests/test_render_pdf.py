@@ -1,13 +1,16 @@
 import pytest
+from _browser import resolve_chromium_executable
 from normalize import normalize_resume
 from render_pdf import generate_resume_pdf
 
 
 def test_generate_resume_pdf(tailored_data, tmp_path):
     pytest.importorskip(
-        "weasyprint",
-        reason="WeasyPrint needs system Pango/cairo — see README (brew install pango)",
+        "playwright",
+        reason="Playwright is required for PDF rendering — see README (pip install -e '.')",
     )
+    if resolve_chromium_executable() is None:
+        pytest.skip("Playwright's Chromium build isn't installed — run: playwright install chromium")
     out = generate_resume_pdf(tailored_data, tmp_path / "nested" / "resume.pdf")
     assert out.exists()
     assert out.stat().st_size > 0

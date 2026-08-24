@@ -21,9 +21,12 @@ as CAPTCHAs or undocumented internal APIs.
 """
 
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from _browser import resolve_or_install_chromium_executable
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -33,23 +36,6 @@ USER_AGENT = (
 # Below this many characters of stripped text, treat a static fetch as a JS-app
 # shell rather than a real page and fall back to a browser render.
 MIN_STATIC_TEXT_CHARS = 800
-
-# Browser cache locations Playwright uses per OS, checked when the currently
-# installed `playwright` package's own `executable_path` doesn't exist on disk
-# (this happens when the cache holds a browser revision from a different
-# Playwright install, e.g. one made via npx).
-_BROWSER_CACHE_DIRS = [
-    Path.home() / "Library" / "Caches" / "ms-playwright",  # macOS
-    Path.home() / ".cache" / "ms-playwright",  # Linux
-    Path.home() / "AppData" / "Local" / "ms-playwright",  # Windows
-]
-
-_CHROMIUM_EXE_NAMES = [
-    "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
-    "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
-    "chrome-linux/chrome",
-    "chrome-win/chrome.exe",
-]
 
 
 def _strip_html(html: str) -> str:
@@ -72,25 +58,6 @@ def fetch_static(url: str) -> str:
     return _strip_html(resp.text)
 
 
-def _resolve_chromium_executable() -> str | None:
-    from playwright.sync_api import sync_playwright
-
-    with sync_playwright() as p:
-        expected = p.chromium.executable_path
-        if expected and Path(expected).exists():
-            return expected
-
-    for cache_dir in _BROWSER_CACHE_DIRS:
-        if not cache_dir.exists():
-            continue
-        for revision_dir in sorted(cache_dir.glob("chromium-*"), reverse=True):
-            for exe_name in _CHROMIUM_EXE_NAMES:
-                candidate = revision_dir / exe_name
-                if candidate.exists():
-                    return str(candidate)
-    return None
-
-
 def fetch_rendered(url: str) -> str:
     try:
         from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -98,17 +65,10 @@ def fetch_rendered(url: str) -> str:
     except ImportError as e:
         raise RuntimeError(
             "The 'playwright' package is required. Install it with: "
-            'pip install -e ".[fetch]" && playwright install chromium'
+            'pip install -e "." && playwright install chromium'
         ) from e
 
-    executable = _resolve_chromium_executable()
-    if executable is None:
-        subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
-        executable = _resolve_chromium_executable()
-    if executable is None:
-        raise RuntimeError(
-            "No Playwright Chromium build found. Run: playwright install chromium"
-        )
+    executable = resolve_or_install_chromium_executable()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=executable)

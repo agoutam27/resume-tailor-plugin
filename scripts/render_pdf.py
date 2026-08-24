@@ -1,4 +1,4 @@
-"""CLI: render a tailored-resume JSON file to a PDF via Jinja2 + WeasyPrint.
+"""CLI: render a tailored-resume JSON file to a PDF via Jinja2 + Playwright.
 
 Usage: python scripts/render_pdf.py --data <json-file> --out <pdf-path>
 """
@@ -12,13 +12,14 @@ from jinja2 import Environment, FileSystemLoader
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from _browser import resolve_or_install_chromium_executable
 from normalize import normalize_resume
 
 TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
 
 
 def generate_resume_pdf(resume_data: dict, output_path: str | Path) -> Path:
-    from weasyprint import HTML
+    from playwright.sync_api import sync_playwright
 
     normalized = normalize_resume(resume_data)
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=True)
@@ -26,7 +27,16 @@ def generate_resume_pdf(resume_data: dict, output_path: str | Path) -> Path:
 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    HTML(string=html_content).write_pdf(str(output_path))
+
+    executable = resolve_or_install_chromium_executable()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=executable)
+        try:
+            page = browser.new_page()
+            page.set_content(html_content, wait_until="load")
+            page.pdf(path=str(output_path), prefer_css_page_size=True, print_background=True)
+        finally:
+            browser.close()
     return output_path
 
 

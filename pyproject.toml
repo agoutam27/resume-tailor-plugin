@@ -9,9 +9,9 @@ description = "Claude Code plugin helpers: resume parsing, schema validation, an
 requires-python = ">=3.11"
 dependencies = [
     "pdfplumber>=0.10.3",
-    "weasyprint>=60.10",
     "jinja2>=3.1.2",
     "pydantic>=2.5.0",
+    "playwright>=1.40.0",
 ]
 
 [project.optional-dependencies]
@@ -21,7 +21,6 @@ dev = [
 ]
 fetch = [
     "requests>=2.31.0",
-    "playwright>=1.40.0",
 ]
 
 [tool.ruff]

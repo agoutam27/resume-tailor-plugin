@@ -19,14 +19,14 @@ it needs local setup beyond installing the plugin itself:
   URLs).
 - **Python 3.11+**. Older versions will fail fast with a clear error rather than a cryptic
   one — see [Python setup](#python-setup).
-- **Python packages**: `pdfplumber`, `weasyprint`, `jinja2`, `pydantic` (installed via pip,
+- **Python packages**: `pdfplumber`, `jinja2`, `pydantic`, `playwright` (installed via pip,
   see below).
-- **WeasyPrint's native libraries** (Pango, cairo, gdk-pixbuf) — required only for
-  rendering the final PDF; not a pip package, see
-  [WeasyPrint system dependency](#weasyprint-system-dependency).
-- **Optional — `requests` + Playwright with a Chromium download** — only needed if
-  `/match-job` is given a URL from a job board that WebFetch can't read directly (e.g. a
-  client-rendered single-page app). See [Job-fetching dependency](#job-fetching-dependency).
+- **Playwright's Chromium browser** — a one-time download used both to render the final PDF
+  and, when needed, to fetch client-rendered job postings. See
+  [Playwright browser setup](#playwright-browser-setup).
+- **Optional — `requests`** — lets `/match-job` try a fast plain HTTP fetch for job URLs
+  before falling back to the Chromium render. Not required; without it every fallback fetch
+  just goes straight to Chromium.
 
 ## Workflow
 
@@ -88,45 +88,23 @@ on Windows) rather than a bare `python`/`python3` — that's what guarantees the
 requirement above is actually met, regardless of what else is on your system PATH. Keep the
 virtualenv in place there; it isn't something you activate once and forget.
 
-### WeasyPrint system dependency
+### Playwright browser setup
 
-WeasyPrint needs native Pango/cairo/gdk-pixbuf libraries that pip cannot install. If
-`import weasyprint` fails with an `OSError` about `libgobject` or `libpango`, install them:
-
-```bash
-brew install pango                                    # macOS
-sudo apt install libpango-1.0-0 libpangocairo-1.0-0    # Debian/Ubuntu
-sudo dnf install pango                                 # Fedora
-```
-
-On macOS you may also need to point the loader at Homebrew's libs in the shell that runs
-the scripts:
+PDF rendering (`render_pdf.py`) and the job-fetch fallback (`fetch_job.py`) both drive a
+real headless Chromium via Playwright. After `pip install -e ".[dev]"` installs the
+`playwright` package, do a one-time browser download:
 
 ```bash
-export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:$DYLD_FALLBACK_LIBRARY_PATH"
-```
-
-On Windows, install the GTK3 runtime libraries (WeasyPrint's docs link an installer) so the
-same native libraries are on `PATH`.
-
-Everything except PDF rendering works without it — `test_render_pdf.py` skips itself when
-WeasyPrint can't be imported.
-
-### Job-fetching dependency
-
-`/match-job` reads most job posting URLs with Claude Code's built-in `WebFetch` tool — no
-extra setup needed. Some job boards render the posting client-side in JavaScript (WebFetch
-then sees an empty page shell), in which case the skill falls back to `scripts/fetch_job.py`,
-which needs a real headless browser:
-
-```bash
-pip install -e ".[fetch]"
 playwright install chromium   # one-time ~150-300MB browser download
 ```
 
-If this extra isn't installed, `/match-job` still works for any URL WebFetch can read
-directly — it just can't fall back for client-rendered pages, and will ask you to paste the
-job text instead.
+Without this, `render_pdf.py` fails outright (PDF rendering has no fallback), and
+`/match-job` still works for any URL Claude Code's built-in `WebFetch` tool can read
+directly — it just can't fall back for client-rendered job boards, and will ask you to
+paste the job text instead.
+
+Optionally, `pip install -e ".[fetch]"` adds `requests` so `/match-job` can try a fast plain
+HTTP fetch before falling back to Chromium.
 
 ## Scripts
 

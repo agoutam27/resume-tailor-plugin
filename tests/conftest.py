@@ -2,7 +2,7 @@ import pytest
 
 
 def _build_minimal_pdf(lines: list[str]) -> bytes:
-    """Hand-build a one-page PDF so fixtures don't depend on WeasyPrint's system libs."""
+    """Hand-build a one-page PDF so fixtures don't depend on a Playwright/Chromium install."""
     text_ops = "".join(f"({line}) Tj T*\n" for line in lines)
     stream = f"BT\n/F1 12 Tf\n14 TL\n72 720 Td\n{text_ops}ET".encode("latin-1")
 
