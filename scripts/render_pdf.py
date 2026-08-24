@@ -13,16 +13,15 @@ from jinja2 import Environment, FileSystemLoader
 sys.path.insert(0, str(Path(__file__).parent))
 
 from _browser import resolve_or_install_chromium_executable
+from _paths import TEMPLATES_DIR, resolve_user_path
 from normalize import normalize_resume
-
-TEMPLATE_DIR = Path(__file__).parent.parent / "templates"
 
 
 def generate_resume_pdf(resume_data: dict, output_path: str | Path) -> Path:
     from playwright.sync_api import sync_playwright
 
     normalized = normalize_resume(resume_data)
-    env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=True)
+    env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
     html_content = env.get_template("resume.html").render(**normalized)
 
     output_path = Path(output_path)
@@ -46,12 +45,15 @@ def main() -> int:
     parser.add_argument("--out", required=True, type=Path, help="path to write the PDF to")
     args = parser.parse_args()
 
-    if not args.data.exists():
-        print(f"file not found: {args.data}", file=sys.stderr)
+    data_path = resolve_user_path(args.data)
+    out_path = resolve_user_path(args.out)
+
+    if not data_path.exists():
+        print(f"file not found: {data_path}", file=sys.stderr)
         return 1
 
-    resume_data = json.loads(args.data.read_text())
-    out = generate_resume_pdf(resume_data, args.out)
+    resume_data = json.loads(data_path.read_text())
+    out = generate_resume_pdf(resume_data, out_path)
     print(f"wrote {out} ({out.stat().st_size} bytes)")
     return 0
 

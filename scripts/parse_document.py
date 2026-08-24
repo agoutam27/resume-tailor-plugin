@@ -6,6 +6,8 @@ Usage: python scripts/parse_document.py <path>
 import sys
 from pathlib import Path
 
+from _paths import resolve_user_path
+
 
 def extract_text(path: Path) -> str:
     if path.suffix.lower() == ".pdf":
@@ -22,7 +24,7 @@ def main() -> int:
         print(f"usage: {sys.argv[0]} <path-to-pdf-or-txt>", file=sys.stderr)
         return 2
 
-    path = Path(sys.argv[1])
+    path = resolve_user_path(sys.argv[1])
     if not path.exists():
         print(f"file not found: {path}", file=sys.stderr)
         return 1

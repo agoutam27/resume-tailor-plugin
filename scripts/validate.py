@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from _paths import resolve_user_path
 from schema import MODELS
 
 
@@ -19,7 +20,7 @@ def main() -> int:
         print(f"usage: {sys.argv[0]} <{'|'.join(MODELS)}> <path>", file=sys.stderr)
         return 2
 
-    kind, path = sys.argv[1], Path(sys.argv[2])
+    kind, path = sys.argv[1], resolve_user_path(sys.argv[2])
     model = MODELS.get(kind)
     if model is None:
         print(f"unknown kind '{kind}'; expected one of {', '.join(MODELS)}", file=sys.stderr)
