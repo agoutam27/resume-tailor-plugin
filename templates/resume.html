@@ -121,9 +121,7 @@
     <div class="header">
         <h1>{{ name }}</h1>
         <div class="contact">
-            {% if email %}{{ email }}{% endif %}
-            {% if phone %} | {{ phone }}{% endif %}
-            {% if linkedin %} | {{ linkedin }}{% endif %}
+            {{ [email, phone, linkedin] | select | map('trim') | select | join(' | ') }}
         </div>
     </div>
 

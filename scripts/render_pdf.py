@@ -13,7 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 sys.path.insert(0, str(Path(__file__).parent))
 
 from _browser import resolve_chromium_executable
-from _paths import TEMPLATES_DIR, resolve_user_path
+from _paths import TEMPLATES_DIR, require_python311, resolve_user_path
 from normalize import normalize_resume
 
 
@@ -40,6 +40,7 @@ def generate_resume_pdf(resume_data: dict, output_path: str | Path) -> Path:
 
 
 def main() -> int:
+    require_python311()
     parser = argparse.ArgumentParser(description="Render a tailored resume JSON file to PDF.")
     parser.add_argument("--data", required=True, type=Path, help="path to the tailored JSON")
     parser.add_argument("--out", required=True, type=Path, help="path to write the PDF to")
@@ -52,7 +53,26 @@ def main() -> int:
         print(f"file not found: {data_path}", file=sys.stderr)
         return 1
 
-    resume_data = json.loads(data_path.read_text())
+    try:
+        resume_data = json.loads(data_path.read_text())
+    except json.JSONDecodeError as exc:
+        data_arg = str(args.data)
+        print(f"failed: could not parse {data_arg} as JSON ({exc})", file=sys.stderr)
+        print(
+            f"check that {data_arg} is valid TailoredResume JSON "
+            f"(scripts/validate.py tailored {data_arg})",
+            file=sys.stderr,
+        )
+        return 1
+
+    normalized = normalize_resume(resume_data)
+    if not normalized["sections"]:
+        print(
+            "failed: nothing to render — tailored resume has no populated sections",
+            file=sys.stderr,
+        )
+        return 1
+
     out = generate_resume_pdf(resume_data, out_path)
     print(f"wrote {out} ({out.stat().st_size} bytes)")
     return 0
