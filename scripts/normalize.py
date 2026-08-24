@@ -76,11 +76,26 @@ def _extract_jobs(raw: dict) -> list[dict]:
             {
                 "title": str(job.get("title") or ""),
                 "company": str(job.get("company") or ""),
-                "dates": str(job.get("dates") or ""),
+                "dates": _compose_dates(job),
                 "bullets": [str(b) for b in (job.get("bullets") or []) if b],
             }
         )
     return jobs
+
+
+def _compose_dates(job: dict) -> str:
+    """Compose a job's date range, treating an open-ended end as literal "Present"."""
+    if "fromDate" not in job and "toDate" not in job:
+        return str(job.get("dates") or "")
+    start = str(job.get("fromDate") or "")
+    end_raw = job.get("toDate")
+    if end_raw is None or str(end_raw).strip().lower() == "present":
+        end = "Present"
+    else:
+        end = str(end_raw)
+    if start and end:
+        return f"{start} - {end}"
+    return start or end
 
 
 def _extract_projects(raw: dict) -> list[dict]:
@@ -107,15 +122,32 @@ def _extract_projects(raw: dict) -> list[dict]:
     return projects
 
 
+def _skill_label(item) -> str:
+    """Extract a skill's display text; dict entries are read by key, never str()-ed."""
+    if isinstance(item, dict):
+        for key in ("title", "name", "skill"):
+            value = item.get(key)
+            if value:
+                text = str(value).strip()
+                if text:
+                    return text
+        return ""
+    return str(item).strip()
+
+
 def _extract_skills(raw: dict) -> list[str]:
     items = raw.get("items")
     if isinstance(items, list):
-        cleaned = [str(i).strip() for i in items if str(i).strip()]
+        cleaned = [label for item in items if (label := _skill_label(item))]
         if cleaned:
             return cleaned
     content = raw.get("content")
     if isinstance(content, str) and content.strip():
         return [line.strip() for line in content.splitlines() if line.strip()]
+    if isinstance(content, list):
+        cleaned = [label for item in content if (label := _skill_label(item))]
+        if cleaned:
+            return cleaned
     return []
 
 
@@ -124,9 +156,9 @@ def _extract_summary_text(raw: dict) -> str:
     items = raw.get("items")
     jobs = raw.get("jobs")
     if isinstance(content, str) and content.strip():
-        return content
+        return content.strip()
     if isinstance(items, list) and items:
-        return " ".join(str(i) for i in items)
+        return " ".join(str(i) for i in items).strip()
     if isinstance(jobs, list) and jobs:
         parts = []
         for j in jobs:
@@ -136,7 +168,7 @@ def _extract_summary_text(raw: dict) -> str:
                 if t:
                     parts.append(t)
                 parts.extend(str(b) for b in bullets if b)
-        return " ".join(parts)
+        return " ".join(parts).strip()
     return ""
 
 
