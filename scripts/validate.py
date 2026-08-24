@@ -11,11 +11,12 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from _paths import resolve_user_path
+from _paths import require_python311, resolve_user_path
 from schema import MODELS
 
 
 def main() -> int:
+    require_python311()
     if len(sys.argv) != 3:
         print(f"usage: {sys.argv[0]} <{'|'.join(MODELS)}> <path>", file=sys.stderr)
         return 2

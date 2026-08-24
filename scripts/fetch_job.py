@@ -22,11 +22,13 @@ as CAPTCHAs or undocumented internal APIs.
 
 import re
 import sys
+from html import unescape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from _browser import resolve_chromium_executable
+from _paths import require_python311
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -41,7 +43,7 @@ MIN_STATIC_TEXT_CHARS = 800
 def _strip_html(html: str) -> str:
     html = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", html)
     html = re.sub(r"(?s)<[^>]+>", " ", html)
-    html = html.replace("&nbsp;", " ")
+    html = unescape(html)
     return re.sub(r"\s+", " ", html).strip()
 
 
@@ -100,12 +102,18 @@ def fetch_job_text(url: str) -> str:
 
 
 def main() -> int:
+    require_python311()
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <url>", file=sys.stderr)
         return 2
 
     url = sys.argv[1]
-    text = fetch_job_text(url)
+    try:
+        text = fetch_job_text(url)
+    except Exception as cause:  # noqa: BLE001 — broad by E1 contract (Chromium/network/Playwright)
+        print(f"failed: could not fetch {url} ({cause})", file=sys.stderr)
+        print("paste the job posting text instead", file=sys.stderr)
+        return 1
 
     if not text.strip():
         print(f"no text could be extracted from {url}", file=sys.stderr)

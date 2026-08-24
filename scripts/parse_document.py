@@ -6,7 +6,7 @@ Usage: python scripts/parse_document.py <path>
 import sys
 from pathlib import Path
 
-from _paths import resolve_user_path
+from _paths import require_python311, resolve_user_path
 
 
 def extract_text(path: Path) -> str:
@@ -20,6 +20,7 @@ def extract_text(path: Path) -> str:
 
 
 def main() -> int:
+    require_python311()
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <path-to-pdf-or-txt>", file=sys.stderr)
         return 2
@@ -29,7 +30,16 @@ def main() -> int:
         print(f"file not found: {path}", file=sys.stderr)
         return 1
 
-    text = extract_text(path)
+    try:
+        text = extract_text(path)
+    except Exception:  # noqa: BLE001 — any pdfplumber/pdfminer failure maps to the friendly line
+        print(
+            "failed: could not extract text — file may be corrupt or a scanned image; "
+            "ask user for a text-based PDF or paste the text",
+            file=sys.stderr,
+        )
+        return 1
+
     if not text:
         print(f"no text could be extracted from {path}", file=sys.stderr)
         return 1
