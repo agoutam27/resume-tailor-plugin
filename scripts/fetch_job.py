@@ -1,6 +1,6 @@
 """CLI: fetch a job posting URL and print its visible page text.
 
-Usage: python scripts/fetch_job.py <url>
+Usage: .venv/bin/python scripts/fetch_job.py <url>
 
 Tries a plain HTTP GET first, which is enough for static or server-rendered
 pages. Many job boards (e.g. Naukri) are client-rendered single-page apps
@@ -9,10 +9,9 @@ runs, so a plain GET only returns an empty shell. When the static fetch comes
 back too thin, this falls back to rendering the page with a real headless
 browser (Playwright) so that JavaScript actually executes.
 
-Requires the optional `fetch` dependency group:
-
-    pip install -e ".[fetch]"
-    playwright install chromium   # one-time browser download
+Requires the `requests` package for the static path (`pip install -e ".[fetch]"`)
+and Playwright's Chromium browser for the rendered fallback
+(`.venv/bin/python -m playwright install chromium`, a one-time download).
 
 If a site still returns nothing usable (e.g. it's behind a login wall or a
 CAPTCHA), both paths raise and the caller should fall back to asking the user

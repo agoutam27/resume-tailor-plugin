@@ -1,6 +1,6 @@
 """CLI: extract raw text from a PDF or plain-text file and print it to stdout.
 
-Usage: python scripts/parse_document.py <path>
+Usage: .venv/bin/python scripts/parse_document.py <path>
 """
 
 import sys

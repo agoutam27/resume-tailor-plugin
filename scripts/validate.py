@@ -1,6 +1,6 @@
 """CLI: validate a JSON file against one of the schema models.
 
-Usage: python scripts/validate.py <profile|match|tailored> <path>
+Usage: .venv/bin/python scripts/validate.py <profile|match|tailored> <path>
 """
 
 import json

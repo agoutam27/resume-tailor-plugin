@@ -1,6 +1,6 @@
 """CLI: render a tailored-resume JSON file to a PDF via Jinja2 + Playwright.
 
-Usage: python scripts/render_pdf.py --data <json-file> --out <pdf-path>
+Usage: .venv/bin/python scripts/render_pdf.py --data <json-file> --out <pdf-path>
 """
 
 import argparse

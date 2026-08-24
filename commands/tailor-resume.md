@@ -20,7 +20,8 @@ $ARGUMENTS
 2. Resolve the slug (`latest` = most recently modified file in `data/matches/`) and load
    both `data/profile.json` and `data/matches/<slug>.json`. If either is missing, say which
    command to run first.
-3. Tailor Summary, Skills, Experience, and Education into the `TailoredResume` shape.
+3. Tailor Summary, Skills, Experience, Projects, and Education into the `TailoredResume`
+   shape (Projects only when `data/profile.json`'s top-level `projects` list is non-empty).
 4. Write `data/resumes/<slug>.json`, then run
    `.venv/bin/python scripts/validate.py tailored data/resumes/<slug>.json`. Fix and re-validate
    until it passes.
