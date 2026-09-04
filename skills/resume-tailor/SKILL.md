@@ -41,7 +41,7 @@ symlink, prefer absolute paths for both the interpreter and every argument path.
 | `.venv/bin/python scripts/parse_document.py <path>` | Print raw text from a PDF or `.txt` file |
 | `.venv/bin/python scripts/fetch_job.py <url>` | Print visible text from a job posting URL (static fetch, falls back to a headless-browser render for JS-rendered pages) |
 | `.venv/bin/python scripts/validate.py profile\|match\|tailored <path>` | Validate a JSON file; exits non-zero with field-level errors |
-| `.venv/bin/python scripts/render_pdf.py --data <json> --out <pdf>` | Render tailored JSON to PDF |
+| `.venv/bin/python scripts/render_pdf.py --data <json> --out <pdf> [--template html\|latex]` | Render tailored JSON to PDF (LaTeX path also writes `.tex`) |
 
 Always run `validate.py` after writing any JSON file. If it fails, fix the JSON and
 re-validate — never leave an invalid file on disk.
@@ -52,6 +52,9 @@ playwright install chromium`, do not run that install on your own initiative: it
 ~150-300MB download. Tell the user what's missing and ASK first; only run
 `.venv/bin/python -m playwright install chromium` after they agree — never auto-download
 silently.
+
+LaTeX rendering (`--template latex`) needs `pdflatex` (TeX Live); a missing binary fails
+with an install hint and never auto-downloads.
 
 ## Schema reference
 

@@ -106,6 +106,27 @@ paste the job text instead.
 Optionally, `pip install -e ".[fetch]"` adds `requests` so `/match-job` can try a fast plain
 HTTP fetch before falling back to Chromium.
 
+### LaTeX template setup
+
+The default template is HTML (Chromium). For the Rezume-style LaTeX template:
+
+```bash
+# macOS:
+brew install --cask mactex-no-gui
+# Debian/Ubuntu:
+sudo apt install texlive-latex-extra texlive-fonts-extra
+which pdflatex   # must print a path before rendering
+```
+
+Render with:
+
+```bash
+.venv/bin/python scripts/render_pdf.py --data data/resumes/<slug>.json --out data/resumes/<slug>.pdf --template latex
+```
+
+The LaTeX path always writes the intermediate `.tex` next to the PDF
+(`--tex-out <path>` overrides the location).
+
 ## Scripts
 
 | Command | Purpose |
@@ -113,7 +134,7 @@ HTTP fetch before falling back to Chromium.
 | `.venv/bin/python scripts/parse_document.py <path>` | Print raw text from a PDF or `.txt` file |
 | `.venv/bin/python scripts/fetch_job.py <url>` | Print visible text from a job posting URL, falling back to a headless-browser render if needed |
 | `.venv/bin/python scripts/validate.py profile\|match\|tailored <path>` | Validate a JSON file against its schema |
-| `.venv/bin/python scripts/render_pdf.py --data <json> --out <pdf>` | Render a tailored resume to PDF |
+| `.venv/bin/python scripts/render_pdf.py --data <json> --out <pdf> [--template html\|latex]` | Render a tailored resume to PDF (LaTeX path also writes `.tex`) |
 
 ## Tests
 
