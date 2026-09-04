@@ -166,3 +166,64 @@ def test_normalize_drops_empty_projects_section():
         {"name": "Ada", "sections": [{"title": "Projects", "projects": []}]}
     )
     assert normalized["sections"] == []
+
+
+def test_generate_resume_tex_writes_file(tailored_data, tmp_path):
+    from render_pdf import generate_resume_tex
+
+    tex = generate_resume_tex(tailored_data, tmp_path / "resume.tex")
+    assert tex.exists()
+    text = tex.read_text()
+    assert "\\documentclass" in text
+    assert "Ada Lovelace" in text
+
+
+def test_generate_resume_pdf_latex_calls_compile(tailored_data, tmp_path, monkeypatch):
+    import render_pdf
+
+    calls = {}
+
+    def fake_compile(tex_path, out_pdf, engine="pdflatex", timeout=120):
+        calls["tex"] = Path(tex_path)
+        Path(out_pdf).write_bytes(b"%PDF-fake")
+        return Path(out_pdf)
+
+    monkeypatch.setattr(render_pdf, "compile_latex_to_pdf", fake_compile)
+    out = tmp_path / "resume.pdf"
+    result = render_pdf.generate_resume_pdf(tailored_data, out, template="latex")
+    assert result == out
+    assert out.read_bytes().startswith(b"%PDF")
+    assert calls["tex"].with_suffix(".tex").exists()
+
+
+def test_main_latex_missing_engine_reports_install_hint(tmp_path, capsys, monkeypatch):
+    import latex
+    import render_pdf
+
+    data_file = tmp_path / "r.json"
+    data_file.write_text(
+        json.dumps({"name": "Ada", "sections": [{"title": "Summary", "content": "Hi"}]})
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "render_pdf.py",
+            "--data",
+            str(data_file),
+            "--out",
+            str(tmp_path / "r.pdf"),
+            "--template",
+            "latex",
+        ],
+    )
+    monkeypatch.setattr(
+        latex,
+        "resolve_pdflatex",
+        lambda engine="pdflatex": (_ for _ in ()).throw(
+            RuntimeError("failed: pdflatex not found — install TeX Live")
+        ),
+    )
+    rc = render_pdf.main()
+    assert rc == 1
+    assert "failed: pdflatex not found" in capsys.readouterr().err
