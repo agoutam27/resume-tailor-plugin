@@ -9,3 +9,11 @@ __pycache__/
 .claude/
 .omc/
 .serena/
+tasks/
+.env
+.env.*
+!.env.example
+.resume-tailor/
+*.aux
+*.out
+*.log

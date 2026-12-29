@@ -1,3 +1,4 @@
+% Adapted from https://github.com/nanupnch/Rezume (MIT). See THIRD_PARTY_NOTICES.md.
 % Rezume-adapted resume template. Rendered via Jinja2 (autoescape off);
 % every interpolated value uses the latex_escape filter.
 \documentclass[a4paper,11pt]{article}
@@ -32,7 +33,6 @@
 \newcommand{\resumeItem}[1]{\item\small{#1}}
 \newcommand{\resumeItemListStart}{\begin{itemize}[rightmargin=0.11in]}
 \newcommand{\resumeItemListEnd}{\end{itemize}}
-\newcommand{\resumeSectionType}[3]{\item\begin{tabular*}{0.96\textwidth}[t]{p{0.15\linewidth}p{0.02\linewidth}p{0.81\linewidth}}\textbf{#1} & #2 & #3\end{tabular*}\vspace{-2pt}}
 \newcommand{\resumeQuadHeading}[4]{\item\begin{tabular*}{0.96\textwidth}[t]{l@{\extracolsep{\fill}}r}\textbf{#1} & #2 \\\textit{\small#3} & \textit{\small #4} \\\end{tabular*}}
 \newcommand{\resumeTrioHeading}[3]{\item\small{\begin{tabular*}{0.96\textwidth}[t]{l@{\extracolsep{\fill}}c@{\extracolsep{\fill}}r}\textbf{#1} & \textit{#2} & #3\end{tabular*}}}
 \newcommand{\resumeHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
@@ -42,7 +42,7 @@
 \begin{center}
 {\Huge \textbf{ {{ name | latex_escape }} }} \\
 \vspace{4pt}
-\small{ {{ [email, phone, linkedin] | select | map('trim') | select | map('latex_escape') | join(' $|$ ') }} }
+\small{ {{ [email, phone, linkedin, github] | select | map('trim') | select | map('latex_escape') | join(' $|$ ') }} }
 \end{center}
 {% for section in sections %}
 {% if section.get('content') %}
@@ -51,11 +51,7 @@
 {% elif section.get('items') %}
 \section{ {{- section.get('title') | latex_escape -}} }
 {% if section.get('title')|lower == 'skills' %}
-\resumeHeadingListStart{}
-{% for item in section.get('items') %}
-\resumeSectionType{ {{ ('Skill ' ~ loop.index) | latex_escape }} }{:}{ {{ item | latex_escape }} }
-{% endfor %}
-\resumeHeadingListEnd{}
+\small{ {{ section.get('items') | map('latex_escape') | join(', ') }} }
 {% else %}
 \resumeItemListStart{}
 {% for item in section.get('items') %}
@@ -82,6 +78,9 @@
 \resumeHeadingListStart{}
 {% for project in section.get('projects') %}
 \resumeTrioHeading{ {{ project.get('name') | latex_escape }} }{ {{ project.get('dates') | latex_escape }} }{}
+{% if project.get('url') %}
+\par{\small {{ project.get('url') | latex_escape }} }
+{% endif %}
 {% if project.get('bullets') %}
 \resumeItemListStart{}
 {% for bullet in project.get('bullets') %}

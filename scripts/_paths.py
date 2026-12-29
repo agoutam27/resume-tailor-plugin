@@ -1,16 +1,10 @@
-"""Shared path anchoring and interpreter guard for the plugin's scripts.
-
-All plugin-owned locations derive from PLUGIN_ROOT so scripts behave
-identically regardless of the current working directory. User-supplied
-relative paths are resolved against PLUGIN_ROOT; absolute paths pass
-through unchanged.
-"""
+"""Keep private records outside the versioned plugin installation."""
 
 import sys
 from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = PLUGIN_ROOT / "data"
+DATA_DIR = Path.home() / ".resume-tailor" / "data"
 TEMPLATES_DIR = PLUGIN_ROOT / "templates"
 SCRIPTS_DIR = PLUGIN_ROOT / "scripts"
 
@@ -26,6 +20,15 @@ def require_python311() -> None:
 
 
 def resolve_user_path(p: str | Path) -> Path:
-    """Anchor relative user paths to PLUGIN_ROOT; keep absolute paths as given."""
-    path = Path(p)
-    return path if path.is_absolute() else PLUGIN_ROOT / path
+    """Map logical data/ paths to private storage. Keep explicit absolute paths."""
+    path = Path(p).expanduser()
+    if path.is_absolute():
+        return path
+    if path.parts[:1] == ("data",):
+        if DATA_DIR.parent.is_symlink() or DATA_DIR.is_symlink():
+            raise ValueError("Refusing linked private storage.")
+        target = DATA_DIR.joinpath(*path.parts[1:])
+        if ".." in path.parts or not target.resolve().is_relative_to(DATA_DIR.resolve()):
+            raise ValueError("Invalid data path.")
+        return target
+    return PLUGIN_ROOT / path

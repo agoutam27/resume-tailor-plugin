@@ -11,6 +11,7 @@
             font-family: 'Helvetica Neue', Arial, sans-serif;
             font-size: 10pt;
             line-height: 1.42;
+            overflow-wrap: anywhere;
             color: #1a1a1a;
         }
         .header {
@@ -121,7 +122,7 @@
     <div class="header">
         <h1>{{ name }}</h1>
         <div class="contact">
-            {{ [email, phone, linkedin] | select | map('trim') | select | join(' | ') }}
+            {{ [email, phone, linkedin, github] | select | map('trim') | select | join(' | ') }}
         </div>
     </div>
 
@@ -151,7 +152,7 @@
             <div class="job-header">
                 <div class="job-header-left">
                     <span class="job-title">{{ job.get('title') }}</span>
-                    <span class="company"> — {{ job.get('company') }}</span>
+                    <span class="company">{% if job.get('title') %} — {% endif %}{{ job.get('company') }}</span>
                 </div>
                 <div class="job-header-right">{{ job.get('dates') }}</div>
             </div>
@@ -173,6 +174,7 @@
                 </div>
                 <div class="job-header-right">{{ project.get('dates') }}</div>
             </div>
+            {% if project.get('url') %}<div>{{ project.get('url') }}</div>{% endif %}
             {% if project.get('bullets') %}
             <ul>
                 {% for bullet in project.get('bullets') %}

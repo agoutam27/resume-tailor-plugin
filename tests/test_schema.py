@@ -1,7 +1,6 @@
 import json
 
 import pytest
-from _paths import PLUGIN_ROOT
 from pydantic import ValidationError
 from schema import (
     Education,
@@ -11,6 +10,8 @@ from schema import (
     Project,
     TailoredResume,
     TailoredSection,
+    format_dates,
+    validate_against_profile,
 )
 
 
@@ -83,7 +84,7 @@ def test_job_rejects_bad_date():
         MasterResume(name="Ada", workExp=[{"companyName": "Co", "fromDate": "11/2024"}])
 
 
-def test_job_blank_date_becomes_present():
+def test_job_normalizes_explicit_present():
     resume = MasterResume(
         name="Ada",
         workExp=[{"companyName": "Co", "fromDate": "Nov 2024", "toDate": "present"}],
@@ -148,9 +149,7 @@ def test_match_result_defaults_skills_analysis():
 @pytest.mark.parametrize("score", [0, 11, -3])
 def test_match_result_rejects_out_of_range_score(score):
     with pytest.raises(ValidationError):
-        MatchResult(
-            job_title="T", job_company="C", job_description="D", score=score, reasoning="R"
-        )
+        MatchResult(job_title="T", job_company="C", job_description="D", score=score, reasoning="R")
 
 
 def test_match_result_requires_job_fields():
@@ -239,13 +238,12 @@ def test_education_accepts_year_edges(field, year):
     assert getattr(edu, field) == year
 
 
-# --- T2: amended date grammar (fromDate required, toDate nullable) -----------
+# Dates are optional, and only explicit Present denotes ongoing employment.
 
 
 @pytest.mark.parametrize("missing", [None, "", "   "])
-def test_job_from_date_is_required(missing):
-    with pytest.raises(ValidationError):
-        Job(companyName="Co", fromDate=missing)
+def test_job_unknown_start_date(missing):
+    assert Job(companyName="Co", fromDate=missing).fromDate is None
 
 
 def test_job_rejects_present_as_from_date():
@@ -287,11 +285,14 @@ def test_project_keeps_dates_optional():
 # --- T3: https-only LinkedIn with optional country subdomain -----------------
 
 
-@pytest.mark.parametrize("url", [
-    "https://linkedin.com/in/ada",
-    "https://www.linkedin.com/in/ada",
-    "https://uk.linkedin.com/in/ada",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://linkedin.com/in/ada",
+        "https://www.linkedin.com/in/ada",
+        "https://uk.linkedin.com/in/ada",
+    ],
+)
 def test_linkedin_accepts_https_forms(url):
     assert MasterResume(name="Ada", linkedin=url).linkedin == url
 
@@ -315,23 +316,29 @@ def test_tailored_resume_requires_at_least_one_section(sections):
         TailoredResume(name="Ada", **kwargs)
 
 
-# --- Amendment: at most one open-ended workExp job, and it must be latest ----
+# Concurrent roles and unknown end dates are distinct and valid.
 
 
-@pytest.mark.parametrize("work_exp", [
-    [_job("A", "Nov 2024", "Present"), _job("B", "May 2024", None)],
-    [_job("A", "Nov 2024", None), _job("B", "May 2024", "Present")],
-    [_job("Old", "May 2024", "Present"), _job("New", "Nov 2024", "Dec 2024")],
-])
-def test_work_exp_rejects_bad_open_end_arrangements(work_exp):
-    with pytest.raises(ValidationError):
-        MasterResume(name="Ada", workExp=work_exp)
+@pytest.mark.parametrize(
+    "work_exp",
+    [
+        [_job("A", "Nov 2024", "Present"), _job("B", "May 2024", None)],
+        [_job("A", "Nov 2024", None), _job("B", "May 2024", "Present")],
+        [_job("Old", "May 2024", "Present"), _job("New", "Nov 2024", "Dec 2024")],
+    ],
+)
+def test_work_exp_accepts_overlapping_roles(work_exp):
+    resume = MasterResume(name="Ada", workExp=work_exp)
+    assert [job.toDate for job in resume.workExp] == [job["toDate"] for job in work_exp]
 
 
-@pytest.mark.parametrize("work_exp,index,to_date", [
-    ([_job("Old", "May 2024", "Aug 2024"), _job("New", "Nov 2024", "Present")], 1, "Present"),
-    ([_job("Only", "Nov 2024", None)], 0, None),
-])
+@pytest.mark.parametrize(
+    "work_exp,index,to_date",
+    [
+        ([_job("Old", "May 2024", "Aug 2024"), _job("New", "Nov 2024", "Present")], 1, "Present"),
+        ([_job("Only", "Nov 2024", None)], 0, None),
+    ],
+)
 def test_work_exp_accepts_open_end_arrangements(work_exp, index, to_date):
     resume = MasterResume(name="Ada", workExp=work_exp)
     assert resume.workExp[index].toDate == to_date
@@ -345,28 +352,240 @@ def test_work_exp_accepts_all_closed_jobs():
     assert len(resume.workExp) == 2
 
 
-# --- D12 regression: local profile data survives the hardened schema ---------
+def test_synthetic_profile_preserves_dates():
+    data = {
+        "name": "Ada",
+        "workExp": [
+            _job("A", "2020", "Present"),
+            _job("B", "2022", "Present"),
+            {"companyName": "Unknown"},
+        ],
+    }
+    profile = MasterResume.model_validate(data)
+    assert [format_dates(j.fromDate, j.toDate) for j in profile.workExp] == [
+        "2020 - Present",
+        "2022 - Present",
+        "",
+    ]
+    assert MasterResume.model_validate_json(profile.model_dump_json()) == profile
 
 
-def test_local_profile_dates_survive_hardening():
-    profile_path = PLUGIN_ROOT / "data" / "profile.json"
-    if not profile_path.exists():
-        pytest.skip("local data absent")
-    profile = json.loads(profile_path.read_text())
-    structured_dates = [
-        value
-        for job in profile.get("workExp", [])
-        for value in (job["fromDate"], job.get("toDate"))
-        if value is not None
-    ]
-    structured_dates += [
-        edu[field]
-        for edu in profile.get("educations", [])
-        for field in ("fromYear", "toYear")
-        if edu.get(field) is not None
-    ]
-    assert len(structured_dates) >= 6
-    resume = MasterResume.model_validate(profile)
-    assert [job.fromDate for job in resume.workExp] == [
-        job["fromDate"] for job in profile["workExp"]
-    ]
+@pytest.mark.parametrize(
+    "start,end",
+    [
+        ("2024", "2021"),
+        ("Dec, 2023", "Oct 2023"),
+        ("Present,", None),
+        ("2017", "Present,"),
+    ],
+)
+def test_invalid_date_ranges(start, end):
+    with pytest.raises(ValidationError):
+        Project(name="Demo", fromDate=start, toDate=end)
+    with pytest.raises(ValidationError):
+        Job(companyName="Demo", fromDate=start, toDate=end)
+
+
+def test_imprecise_end_year_can_include_start_month():
+    assert Job(companyName="Demo", fromDate="Dec 2023", toDate="2023").toDate == "2023"
+
+
+def test_reversed_education_years():
+    with pytest.raises(ValidationError):
+        Education(title="BS", institution="College", fromYear=2021, toYear=2020)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"title": "Work Experience", "jobs": [{"company": "Example"}]},
+        {"title": "Selected Projects", "projects": [{"name": "Sample"}]},
+        {"title": "Experience", "content": "Engineer"},
+        {"title": "Experience", "jobs": [{}]},
+        {"title": "Projects", "projects": [{}]},
+        {
+            "title": "Experience",
+            "jobs": [{"company": "Co", "fromDate": "2021", "bulletPoints": ["Built"]}],
+        },
+        {"title": "Experience", "jobs": [{"company": "Co", "bulletPoints": ["Built"]}]},
+        {"title": "Experience", "jobs": [{"company": "Co", "dates": "2024 - 2020"}]},
+        {"title": "Summary", "content": "Introduction", "items": ["More"]},
+        {"title": "Skills", "items": [" "]},
+    ],
+)
+def test_tailored_rejects_lossy_or_invalid_sections(bad):
+    with pytest.raises(ValidationError):
+        TailoredResume(name="Ada", sections=[bad])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"hard_constraints_met": False, "score": 5},
+        {"hard_constraints_met": "false"},
+        {"required_skills": ["Python"]},
+        {
+            "required_skills": ["Python", "SQL"],
+            "skills_analysis": {"matched": ["Python"], "missing": ["python"]},
+        },
+        {"required_skills": ["Python"], "skills_analysis": {"matched": ["SQL"]}},
+        {
+            "required_skills": ["Python", "python"],
+            "skills_analysis": {"matched": ["Python", "Python"]},
+        },
+    ],
+)
+def test_match_rejects_contradictions(bad):
+    with pytest.raises(ValidationError):
+        MatchResult(**_match_result(**bad))
+
+
+def test_match_checks_profile_evidence():
+    profile = MasterResume(
+        name="Ada",
+        skills=["Python"],
+        workExp=[
+            {
+                "companyName": "Example",
+                "skillsUsed": ["SQL"],
+                "bulletPoints": ["Built JavaScript and C++ tools."],
+            }
+        ],
+    )
+    match = MatchResult(
+        **_match_result(
+            required_skills=["Python", "SQL", "JavaScript", "C++"],
+            skills_analysis={"matched": ["python", "sql", "JavaScript", "C++"]},
+            hard_constraints_met=False,
+            score=4,
+        )
+    )
+    validate_against_profile(match, profile)
+    for unsupported in ["Java", "C", "Rust"]:
+        bad = MatchResult(
+            **_match_result(
+                required_skills=[unsupported], skills_analysis={"matched": [unsupported]}
+            )
+        )
+        with pytest.raises(ValueError):
+            validate_against_profile(bad, profile)
+    missing = MatchResult(
+        **_match_result(required_skills=["SQL"], skills_analysis={"missing": ["SQL"]})
+    )
+    with pytest.raises(ValueError):
+        validate_against_profile(missing, profile)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"company": "Other"},
+        {"title": "Senior Engineer"},
+        {"dates": "2020 - Present"},
+        {"bullets": []},
+    ],
+)
+def test_tailored_checks_profile_jobs(change):
+    profile = MasterResume(
+        name="Ada",
+        workExp=[
+            {
+                "companyName": "Co",
+                "title": "Engineer",
+                "fromDate": "2020",
+                "bulletPoints": ["Built apps."],
+            }
+        ],
+    )
+    job = {"company": "Co", "title": "Engineer", "dates": "2020", "bullets": ["Developed apps."]}
+    sections = [{"title": "Experience", "jobs": [job]}]
+    validate_against_profile(TailoredResume(name="Ada", sections=sections), profile)
+    job.update(change)
+    with pytest.raises(ValueError):
+        validate_against_profile(TailoredResume(name="Ada", sections=sections), profile)
+
+
+def test_tailored_checks_skills_contacts_projects():
+    github = "https://github.com/example"
+    project = {"name": "Demo", "url": "https://example.org/"}
+    profile = MasterResume(name="Ada", github=github, projects=[project], skills=["SQL"])
+    sections = [{"title": "Projects", "projects": [project]}]
+    validate_against_profile(TailoredResume(name="Ada", github=github, sections=sections), profile)
+    with pytest.raises(ValueError):
+        validate_against_profile(TailoredResume(name="Ada", sections=sections), profile)
+    for extra in [
+        {"title": "Skills", "items": ["Rust"]},
+        {"title": "Experience", "jobs": [{"company": "Co"}]},
+    ]:
+        with pytest.raises(ValueError):
+            validate_against_profile(
+                TailoredResume(name="Ada", github=github, sections=sections + [extra]), profile
+            )
+    project["url"] = "https://example.org/changed"
+    with pytest.raises(ValueError):
+        validate_against_profile(
+            TailoredResume(name="Ada", github=github, sections=sections), profile
+        )
+
+
+def test_validate_cli_profile_check_and_redaction(tmp_path, monkeypatch, capsys):
+    import validate
+
+    profile = tmp_path / "profile.json"
+    match = tmp_path / "match.json"
+    match.write_text(
+        json.dumps(_match_result(required_skills=["SQL"], skills_analysis={"matched": ["SQL"]}))
+    )
+    monkeypatch.setattr("sys.argv", ["validate.py", "match", str(match), "--profile", str(profile)])
+    profile.write_text('{"name":"Ada","email":"private-invalid"}')
+    assert validate.main() == 1
+    error = capsys.readouterr().err
+    assert "email" in error and "private-invalid" not in error
+    profile.write_text('{"name":"Ada"}')
+    assert validate.main() == 1
+    assert "Matched skills" in capsys.readouterr().err
+    profile.write_text('{"name":"Ada","skills":["SQL"]}')
+    assert validate.main() == 0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///example",
+        "https://user:secret@example.org",
+        "https://example.org:bad/",
+        "https://invalid host/",
+        "javascript:alert(1)",
+    ],
+)
+def test_project_rejects_invalid_or_private_links(url):
+    with pytest.raises(ValidationError):
+        Project(name="Demo", url=url)
+
+
+def test_valid_hard_constraint_ceiling():
+    assert MatchResult(**_match_result(score=4, hard_constraints_met=False)).score == 4
+
+
+def test_tailored_dates_never_infer_present():
+    assert format_dates("2021", None) == "2021"
+    assert format_dates(None, "2024") == "2024"
+    assert format_dates(None, None) == ""
+    assert format_dates("2021", "Present") == "2021 - Present"
+
+
+def test_education_must_round_trip():
+    profile = MasterResume(
+        name="Example",
+        educations=[
+            {"title": "BS", "institution": "College", "toYear": 2018},
+            {"title": "MS", "institution": "University"},
+        ],
+    )
+    base = [{"title": "Summary", "content": "Example"}]
+    items = ["BS - College (2018)", "MS - University"]
+    section = {"title": "Education", "items": items}
+    validate_against_profile(TailoredResume(name="Example", sections=base + [section]), profile)
+    for extra in ([], [dict(section, items=items[::-1])], [dict(section, items=["PhD - Other"])]):
+        with pytest.raises(ValueError):
+            validate_against_profile(TailoredResume(name="Example", sections=base + extra), profile)

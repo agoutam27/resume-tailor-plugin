@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from jinja2 import Environment, FileSystemLoader
 from latex import escape_latex
 from normalize import normalize_resume
@@ -36,6 +37,21 @@ def test_tex_escapes_specials():
     assert "100\\% fees\\_2024 \\$x\\$" in tex
 
 
-def test_tex_drops_empty_sections():
-    tex = _render_tex({"name": "Ada", "sections": [{"title": "Skills", "items": []}]})
-    assert "\\section{Skills}" not in tex
+def test_tex_rejects_empty_sections():
+    with pytest.raises(ValueError):
+        _render_tex({"name": "Ada", "sections": [{"title": "Skills", "items": []}]})
+
+
+def test_tex_contacts_skills_and_project_urls(tailored_data):
+    tailored_data["github"] = "https://github.com/ada"
+    tailored_data["sections"].append(
+        {
+            "title": "Projects",
+            "projects": [{"name": "Simulator", "url": "https://example.org/ada_test?a=1&b=2"}],
+        }
+    )
+    tex = _render_tex(tailored_data)
+    assert "Skill 1" not in tex
+    assert "Python, Algorithms" in tex
+    assert "https://github.com/ada" in tex
+    assert r"https://example.org/ada\_test?a=1\&b=2" in tex

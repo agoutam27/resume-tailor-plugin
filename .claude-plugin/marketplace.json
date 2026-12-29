@@ -1,5 +1,6 @@
 {
   "name": "resume-tailor-plugin",
+  "description": "Build a resume profile, compare job postings and export tailored PDFs.",
   "owner": {
     "name": "agoutam27"
   },

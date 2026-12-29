@@ -36,7 +36,7 @@ def test_compile_failure_keeps_tex_and_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(latex, "resolve_pdflatex", lambda engine="pdflatex": "/usr/bin/pdflatex")
 
     def boom(*args, **kwargs):
-        return subprocess.CompletedProcess(args, 1, stdout="!", stderr="! Emergency stop.")
+        raise subprocess.CalledProcessError(1, args, output="private data")
 
     monkeypatch.setattr(subprocess, "run", boom)
     try:
@@ -45,3 +45,43 @@ def test_compile_failure_keeps_tex_and_raises(tmp_path, monkeypatch):
     except RuntimeError as exc:
         assert "failed: pdflatex could not compile" in str(exc)
     assert tex.exists()
+
+
+def test_timeout_preserves_previous_pdf_and_removes_auxiliary_files(tmp_path, monkeypatch):
+    import subprocess
+    from pathlib import Path
+
+    import latex
+    import pytest
+
+    def timeout(*args, **kwargs):
+        Path(kwargs["cwd"], "resume.log").write_text("private output")
+        raise subprocess.TimeoutExpired(args, 120)
+
+    monkeypatch.setattr(latex, "resolve_pdflatex", lambda engine: "pdflatex")
+    monkeypatch.setattr(subprocess, "run", timeout)
+    source = tmp_path / "source.tex"
+    source.write_text("private content")
+    out = tmp_path / "out.pdf"
+    out.write_bytes(b"%PDF-previous")
+    with pytest.raises(RuntimeError, match="timed out"):
+        compile_latex_to_pdf(source, out)
+    assert out.read_bytes() == b"%PDF-previous"
+    assert set(tmp_path.iterdir()) == {out, source}
+
+
+def test_success_requires_fresh_output(tmp_path, monkeypatch):
+    import subprocess
+
+    import latex
+    import pytest
+
+    monkeypatch.setattr(latex, "resolve_pdflatex", lambda engine: "pdflatex")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0))
+    source = tmp_path / "resume.tex"
+    source.write_text("private content")
+    out = tmp_path / "resume.pdf"
+    out.write_bytes(b"%PDF-previous")
+    with pytest.raises(RuntimeError, match="no PDF produced"):
+        compile_latex_to_pdf(source, out)
+    assert out.read_bytes() == b"%PDF-previous"

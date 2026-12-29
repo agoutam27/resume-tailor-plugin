@@ -6,7 +6,7 @@ CLIs are invoked via subprocess so the real process exit code is observable.
 
 The E1 error strings are asserted verbatim:
 - fetch_job rendered-fallback failure prints two stderr lines:
-    failed: could not fetch <url> (<cause>)
+    failed: could not fetch <job URL> (<cause>)
     paste the job posting text instead
 - parse_document corrupt/scanned PDF prints one stderr line:
     failed: could not extract text — file may be corrupt or a scanned image;
@@ -55,7 +55,7 @@ def run_cli(script: Path, *args: str) -> subprocess.CompletedProcess[str]:
             (UNREACHABLE_URL,),
             None,
             1,
-            ["failed: could not fetch " + UNREACHABLE_URL + " (", "paste the job posting text instead"],
+            ["failed: could not fetch <job URL> (", "paste the job posting text instead"],
             [],
         ),
         # --- parse_document --------------------------------------------------
@@ -140,7 +140,7 @@ def test_fetch_job_unreachable_url_prints_exact_two_line_contract():
     result = run_cli(FETCH_JOB, UNREACHABLE_URL)
 
     assert result.returncode == 1
-    assert result.stderr.startswith(f"failed: could not fetch {UNREACHABLE_URL} (")
+    assert result.stderr.startswith("failed: could not fetch <job URL> (")
     assert "paste the job posting text instead" in result.stderr
 
 
@@ -187,7 +187,7 @@ def test_fetch_job_static_below_threshold_still_falls_back_to_rendered(monkeypat
 
     def fake_static(url):
         calls.append("static")
-        return "too short"  # < MIN_STATIC_TEXT_CHARS
+        return url, "too short"  # < MIN_STATIC_TEXT_CHARS
 
     def fake_rendered(url):
         calls.append("rendered")
@@ -207,7 +207,7 @@ def test_fetch_job_main_rendered_fallback_failure_contract(monkeypatch, capsys):
     def boom(url):
         raise RuntimeError("Chromium not found — run `.venv/bin/python -m playwright install chromium`")
 
-    monkeypatch.setattr(fetch_job, "fetch_static", lambda url: "")
+    monkeypatch.setattr(fetch_job, "fetch_static", lambda url: (url, ""))
     monkeypatch.setattr(fetch_job, "fetch_rendered", boom)
     monkeypatch.setattr(sys, "argv", ["fetch_job.py", "http://example.com/job"])
 
@@ -218,7 +218,7 @@ def test_fetch_job_main_rendered_fallback_failure_contract(monkeypatch, capsys):
     lines = err.splitlines()
     assert len(lines) == 2
     assert lines[0] == (
-        "failed: could not fetch http://example.com/job "
+        "failed: could not fetch <job URL> "
         "(Chromium not found — run `.venv/bin/python -m playwright install chromium`)"
     )
     assert lines[1] == "paste the job posting text instead"
